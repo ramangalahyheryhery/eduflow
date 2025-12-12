@@ -5,7 +5,7 @@ const path = require('path');
 const { error } = require('console');
 
 const PORT = process.env.PORT || 4000;  //Port local du projet
-const upload = multer({ dest: '/tmp/uploads' });
+const upload = multer({ dest: path.join(__dirname, 'uploads') }); //le dowload pdf
 const app = express();
 
 app.get('/', (req, res) => res.json({message: 'eduflow backend ok '}));
