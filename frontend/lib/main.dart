@@ -1,101 +1,207 @@
+import 'package:eduflow/Administrateur/ViewModel/LoginViewModel.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:io';
-import 'package:http_parser/http_parser.dart';
+import 'package:provider/provider.dart';
+
+import 'Administrateur/View/UploadView.dart';
+import 'Administrateur/View/ViewLogin.dart';
+import 'Administrateur/View/result_view.dart';
+import 'Administrateur/View/HistoriqueView.dart';
+
+import 'Administrateur/ViewModel/ai_viewmodel.dart';
+import 'Administrateur/ViewModel/historiqueViewModel.dart';
+import 'Administrateur/ViewModel/nav_viewmodel.dart';
+import 'Administrateur/ViewModel/pdf_viewmodel.dart';
+
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => LoginViewModel()),
+        ChangeNotifierProvider(create: (_) => AIViewModel()),
+        ChangeNotifierProvider(create: (_) => PDFViewModel()),
+        ChangeNotifierProvider(create: (_) => HistoriqueViewModel()),
+        ChangeNotifierProvider(create: (_) => NavViewModel()),
+
+      ],
+      child: const EduFlowAdminApp(),
+    ),
+  );
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class EduFlowAdminApp extends StatelessWidget {
+  const EduFlowAdminApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      debugShowCheckedModeBanner: false,
+      title: 'EduFlow Admin MVP',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
+        fontFamily: null, // system-ui
+        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2563EB),
+          primary: const Color(0xFF2563EB),
+          secondary: const Color(0xFF4F46E5),
+        ),
+        textTheme: const TextTheme(
+          titleLarge: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF1E293B),
+          ),
+          titleMedium: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF1E293B),
+          ),
+          bodyMedium: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+            color: Color(0xFF475569),
+          ),
+          bodySmall: TextStyle(
+            fontSize: 12,
+            color: Color(0xFF64748B),
+          ),
+        ),
+        appBarTheme: const AppBarTheme(
+          elevation: 0,
+          backgroundColor: Colors.transparent,
+          foregroundColor: Color(0xFF1E293B),
+          centerTitle: false,
+        ),
+        bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+          backgroundColor: Colors.white,
+          selectedItemColor: Color(0xFF2563EB),
+          unselectedItemColor: Color(0xFF94A3B8),
+          showUnselectedLabels: true,
+          type: BottomNavigationBarType.fixed,
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => LoginView(),
+        '/upload': (context) => const MainNavigation(),
+      },
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-// Fonction pour envoyer le PDF
-Future<void> sendPdf(File file) async {
-  var request = http.MultipartRequest(
-    'POST',
-    Uri.parse('http://localhost:4000/analyse-pdf'),
-  );
-
-  request.files.add(await http.MultipartFile.fromPath(
-    'file',
-    file.path,
-    contentType: MediaType('application', 'pdf'),
-  ));
-
-  try {
-    var response = await request.send();
-
-    if (response.statusCode == 200) {
-      print('PDF envoyé avec succès !');
-      var respStr = await response.stream.bytesToString();
-      print(respStr);
-    } else {
-      print('Erreur : ${response.statusCode}');
-    }
-  } catch (e) {
-    print('Erreur lors de l’envoi : $e');
-  }
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      _counter++;
-    });
-  }
+class MainNavigation extends StatelessWidget {
+  const MainNavigation({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final navVM = Provider.of<NavViewModel>(context);
+
+    final List<Widget> pages = [
+      const UploadView(),
+      const ResultView(),
+      const HistoriqueView(),
+    ];
+
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.title),
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+      body: pages[navVM.index],
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x14020617),
+              blurRadius: 18,
+              offset: Offset(0, -6),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.only(top: 6, bottom: 6),
+        child: BottomNavigationBar(
+          currentIndex: navVM.index,
+          onTap: (i) => navVM.changeIndex(i),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          selectedFontSize: 11,
+          unselectedFontSize: 11,
+          items: [
+            _buildItem(
+              index: 0,
+              current: navVM.index,
+              icon: Icons.upload_file,
+              label: 'Upload',
+            ),
+            _buildItem(
+              index: 1,
+              current: navVM.index,
+              icon: Icons.analytics_outlined,
+              label: 'Résultat',
+            ),
+            _buildItem(
+              index: 2,
+              current: navVM.index,
+              icon: Icons.history,
+              label: 'Historique',
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          File file = File('/home/tiavina/Bureau/eduflow/test.pdf'); 
-          await sendPdf(file);
-        },
-        tooltip: 'Envoyer PDF',
-        child: const Icon(Icons.upload_file),
-      ),
+    );
+  }
+
+  BottomNavigationBarItem _buildItem({
+    required int index,
+    required int current,
+    required IconData icon,
+    required String label,
+  }) {
+    final bool isActive = index == current;
+
+    Widget iconWidget = Icon(
+      icon,
+      size: 22,
+      color: isActive ? Colors.white : const Color(0xFF94A3B8),
+    );
+
+    if (isActive) {
+      iconWidget = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: const LinearGradient(
+            colors: [
+              Color(0xFF2563EB),
+              Color(0xFF4F46E5),
+            ],
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x402563EB),
+              blurRadius: 18,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: Colors.white),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return BottomNavigationBarItem(
+      icon: iconWidget,
+      label: isActive ? '' : label,
     );
   }
 }
-
