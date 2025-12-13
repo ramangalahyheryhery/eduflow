@@ -1,28 +1,43 @@
 const express = require('express');
 const multer = require('multer');
-const fs = require('fs')
+const fs = require('fs');
 const path = require('path');
 const { error } = require('console');
+const cors = require('cors'); // Ajouté si nécessaire pour Flutter Web
 
-const PORT = process.env.PORT || 4000;  //Port local du projet
-const upload = multer({ dest: path.join(__dirname, 'uploads') }); //le dowload pdf
+const PORT = process.env.PORT || 4000;  // Port local du projet
+const upload = multer({ dest: path.join(__dirname, 'uploads') }); // dossier pour les PDF
 const app = express();
 
-app.get('/', (req, res) => res.json({message: 'eduflow backend ok '}));
+// ⚡ Middleware global pour logger toutes les requêtes entrantes
+app.use((req, res, next) => {
+  console.log(`Requête entrante : ${req.method} ${req.url}`);
+  next();
+});
 
-//endpoit pour l'analyse
-app.post('/analyse-pdf', upload.single('file'),(req, res) => {
-    if (!req.file) return res.status(400).json({ error:'No file upload'});
+// ⚡ Autoriser CORS (optionnel, utile pour Flutter Web)
+app.use(cors({ origin: '*' }));
 
-    //exmple renvoyer le nom+taille
+// Endpoint racine
+app.get('/', (req, res) => res.json({ message: 'eduflow backend ok' }));
+
+// Endpoint pour l'analyse PDF
+app.post('/analyse-pdf', upload.single('file'), (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'No file upload' });
+
+    // Exemple de renvoi d'informations sur le fichier
     const info = {
         originalname: req.file.originalname,
         mimetype: req.file.mimetype,
         size: req.file.size,
         path: req.file.path
     };
-    //On met le code IA ou pdf parsing 
-    res.json({ succes: true, file:info });
+
+    // Ici, tu pourrais ajouter le code IA ou PDF parsing
+    res.json({ succes: true, file: info });
 });
 
-app.listen(PORT, '0.0.0.0', () => console.log('Server running on http://0.0.0.0:${PORT}'));
+// Démarrage du serveur
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on http://0.0.0.0:${PORT}`);
+});
